@@ -1457,5 +1457,177 @@
         </div>
     </footer>
 
+<script>
+(function () {
+  'use strict';
+
+  /* ── 1. NAV SCROLL EFFECT ─────────────────────────────────────── */
+  const navbar = document.getElementById('navbar');
+
+  function onScroll() {
+    if (window.scrollY > 80) {
+      navbar.classList.add('scrolled');
+    } else {
+      navbar.classList.remove('scrolled');
+    }
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll(); // run once on load
+
+  /* ── 2. MOBILE MENU ───────────────────────────────────────────── */
+  const menuBtn    = document.getElementById('menuBtn');
+  const menuClose  = document.getElementById('menuClose');
+  const navOverlay = document.getElementById('navOverlay');
+
+  function openMenu() {
+    navOverlay.classList.add('open');
+    menuBtn.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeMenu() {
+    navOverlay.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  if (menuBtn)   menuBtn.addEventListener('click', openMenu);
+  if (menuClose) menuClose.addEventListener('click', closeMenu);
+
+  // Close when any overlay link is clicked
+  document.querySelectorAll('.overlay-link').forEach(function (link) {
+    link.addEventListener('click', closeMenu);
+  });
+
+  /* ── 3. SMOOTH SCROLL ────────────────────────────────────────── */
+  document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
+    anchor.addEventListener('click', function (e) {
+      var href = anchor.getAttribute('href');
+      if (!href || href === '#') return; // guard bare "#"
+      var target = document.querySelector(href);
+      if (target) {
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  /* ── 4. SCENE COUNTER + REVEAL ANIMATIONS ────────────────────── */
+  var sceneCounter = document.getElementById('sceneCounter');
+  var scenes = Array.from(document.querySelectorAll('.scene'));
+  var totalScenes = scenes.length;
+
+  var sceneObserver = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+
+      // Update counter
+      var idx = scenes.indexOf(entry.target) + 1;
+      if (sceneCounter) {
+        sceneCounter.textContent = idx + ' / ' + totalScenes;
+      }
+
+      // Stagger-reveal [data-animate] children
+      var animEls = Array.from(entry.target.querySelectorAll('[data-animate]'));
+      animEls.forEach(function (el, i) {
+        setTimeout(function () {
+          el.classList.add('visible');
+        }, i * 120);
+      });
+    });
+  }, { threshold: 0.15 });
+
+  scenes.forEach(function (scene) {
+    sceneObserver.observe(scene);
+  });
+
+  /* ── 5. PARALLAX (desktop only) ─────────────────────────────── */
+  var photoWrap = document.querySelector('.advocate-photo-wrap');
+  var rafPending = false;
+
+  function applyParallax() {
+    if (photoWrap) {
+      photoWrap.style.transform = 'translateY(' + (window.scrollY * 0.15) + 'px)';
+    }
+    rafPending = false;
+  }
+
+  if (photoWrap) {
+    window.addEventListener('scroll', function () {
+      if (window.innerWidth >= 769 && !rafPending) {
+        rafPending = true;
+        requestAnimationFrame(applyParallax);
+      }
+    }, { passive: true });
+  }
+
+  /* ── 6. STAT COUNTER ANIMATION ───────────────────────────────── */
+  var statsRow = document.getElementById('statsRow');
+
+  function easeOut(t) {
+    return 1 - Math.pow(1 - t, 3); // cubic ease-out
+  }
+
+  function animateStat(el) {
+    var target = parseFloat(el.getAttribute('data-target')) || 0;
+    var suffix = el.getAttribute('data-suffix') || '';
+    var duration = 1200;
+    var start = null;
+
+    el.textContent = '0' + suffix;
+
+    requestAnimationFrame(function step(timestamp) {
+      if (!start) start = timestamp;
+      var elapsed = timestamp - start;
+      var progress = Math.min(elapsed / duration, 1);
+      var value = Math.round(easeOut(progress) * target);
+      el.textContent = value + suffix;
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      }
+    });
+  }
+
+  if (statsRow) {
+    var statsObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        statsObserver.unobserve(entry.target); // animate once
+        entry.target.querySelectorAll('.stat-number[data-target]').forEach(animateStat);
+      });
+    }, { threshold: 0.4 });
+
+    statsObserver.observe(statsRow);
+  }
+
+  /* ── 7. TIMELINE DOTS ────────────────────────────────────────── */
+  var timelineScroll = document.getElementById('timelineScroll');
+  var timelineDots   = document.getElementById('timelineDots');
+
+  if (timelineScroll && timelineDots) {
+    var timelineCards = Array.from(timelineScroll.querySelectorAll('.timeline-card'));
+    var dots = Array.from(timelineDots.querySelectorAll('.timeline-dot'));
+
+    function setActiveDot(index) {
+      dots.forEach(function (dot, i) {
+        dot.classList.toggle('active', i === index);
+      });
+    }
+
+    var cardObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var idx = timelineCards.indexOf(entry.target);
+        if (idx !== -1) setActiveDot(idx);
+      });
+    }, { threshold: 0.5 });
+
+    timelineCards.forEach(function (card) {
+      cardObserver.observe(card);
+    });
+  }
+
+}());
+</script>
+
 </body>
 </html>
